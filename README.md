@@ -19,8 +19,9 @@ copy of the game.
 | New Game, loading screen, first area (swamp) | works |
 | Minigame executables (`ARMOUR`, `BRIDGE`, `CANDY`, `CHAINS`, `FISHING`, `GBREAD`, `MICE`, `PUMPKIN`, `RAT`, `SWAMP`, `TUG`, `STUB`) | compiled ahead of time from your disc |
 | Sound (XA music, movie audio, effects) | plays |
-| Other minigames, finale | not yet tested |
-| Memory card saves | not yet tested |
+| All 10 minigames (`FISHING`, `BRIDGE`, `MICE`, `CANDY`, `TUG`, `RAT`, `GBREAD`, `PUMPKIN`, `CHAINS`, `ARMOUR`) | load and play; finishing one returns to the swamp |
+| Finale / full playthrough | not yet tested |
+| Memory card saves | save from the pause menu and load from the main menu both work |
 | Long unattended soak | 100,000 frames (~28 min of play) in the first area: no crash, hang or unknown code; sound throughout |
 | Fullscreen | Alt+Enter / Ctrl+F (see Controls) |
 | Platforms | Windows 10/11 x64 only so far |
