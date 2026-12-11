@@ -1,5 +1,7 @@
 # Shrek Treasure Hunt — Recompiled
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 A native PC build of *Shrek Treasure Hunt* (PlayStation, USA, 2002,
 SLUS-01463; The Code Monkeys / TDK Mediactive). The game's MIPS executables
 are statically recompiled to C by
@@ -33,6 +35,59 @@ minigame, all loaded at the same address; the game swaps between them with
 the BIOS `LoadExec`, through a small loader (`STUB.EXE`). All 13 are extracted
 from your disc, verified, and compiled to native code when you build. Movies,
 XA music and level data stream from the disc image at run time.
+
+## Quick start: release kit (Windows 10/11 x64)
+
+The [Releases](https://github.com/Blake20039/ShrekTreasureHuntRecomp/releases)
+page has a build kit, `ShrekTreasureHunt-<version>-Windows-x64-kit.zip`. Like this
+repository it holds no game code; it builds the game from your disc without
+Git or any manual setup.
+
+1. Unzip it to a short path, for example `C:\Games\ShrekTreasureHunt`.
+2. Run **Build Shrek Treasure Hunt.bat** and choose your `.cue` (see the disc
+   requirements below). The first run downloads the RetroPorting toolchain
+   (about 200 MB, checked by SHA-256) into the kit's `toolchain\` folder, then
+   runs `scripts\setup.ps1`.
+3. Start the game with the **Shrek Treasure Hunt** shortcut the build made (in the kit
+   folder, and on the desktop if you said yes).
+
+The build copies just what the game needs into the kit's `ShrekTreasureHunt\` folder
+(`scripts\make_play_folder.ps1`); your settings live there, and the shortcut
+keeps memory cards in `%APPDATA%\shrek-treasure-hunt-recomp\`. Running the build again
+replaces the game files and keeps your settings. The folder holds code
+compiled from your disc: it is for your own use, do not share it.
+
+### RecompLauncher and Quiver
+
+Both launchers install the kit from this repository's releases; neither hosts
+game files.
+
+- [RecompLauncher](https://recomplauncher.com) reads `recomplauncher.json` at
+  the top of the kit. Its Easy Setup asks for your `.cue`, checks the serial
+  (SLUS-01463), then runs the build as a windowless setup step
+  (`Build Shrek Treasure Hunt.bat -Prepare`, which prints progress lines and skips the
+  shortcuts). The first build downloads the toolchain and takes 15-30
+  minutes; after that, and after an update that changes nothing, it finishes
+  at once. Play starts `ShrekTreasureHunt\ShrekTreasureHunt.exe` with your disc and keeps memory
+  cards in the game's `recompdata\saves` folder. A new release builds again.
+- [Quiver](https://quiverlauncher.com) downloads and unpacks the kit zip.
+  Then run **Build Shrek Treasure Hunt.bat** in the folder it installed to, as above.
+
+Windows only, like the kit: the setup step is a `.bat` and has not been tried
+under Proton.
+
+### Publishing a release (maintainers)
+
+1. Bump `VERSION` and commit.
+2. Tag `v<VERSION>` and push the tag. `.github/workflows/release.yml` checks
+   out the repo with its submodules, runs `scripts/package_kit.py` (which
+   refuses to package anything that looks like game data) and publishes the
+   kit zip as a GitHub Release. Running the workflow by hand from the Actions
+   tab builds the zip as a workflow artifact without releasing.
+
+`python scripts/package_kit.py` builds the same zip locally into `dist\`.
+
+The rest of this file is for building from a git checkout.
 
 ## Requirements (Windows 10/11 x64)
 

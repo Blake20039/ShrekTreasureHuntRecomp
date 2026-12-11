@@ -1,0 +1,40 @@
+Shrek Treasure Hunt Recompiled @VERSION@ - build kit for Windows 10/11 x64
+
+This kit contains NO game code and NO game data. It builds a native PC
+version of Shrek Treasure Hunt from YOUR OWN copy of the disc.
+
+You need
+  - Your Shrek Treasure Hunt (USA, SLUS-01463) disc image as .cue + .bin.
+  - About 3 GB of free disk space, 16 GB of RAM and, the first time, an
+    internet connection (the build tools, about 200 MB, are downloaded
+    once).
+
+Build (once)
+  1. Unzip this folder somewhere with a short path, for example
+     C:\Games\ShrekTreasureHunt (no OneDrive or Program Files folders).
+  2. Double-click "Build Shrek Treasure Hunt.bat".
+  3. Choose your .cue file when asked. The disc is checked, the game code
+     is recompiled from it and built. This takes a few minutes.
+
+Play
+  Double-click the "Shrek Treasure Hunt" shortcut (in this folder, and on your
+  desktop if you said yes). It starts ShrekTreasureHunt\ShrekTreasureHunt.exe. The
+  ShrekTreasureHunt folder holds everything the game needs and your settings. It
+  contains code compiled from your disc: keep it for yourself.
+  The launcher opens first: set up controls, display options and the mods
+  (widescreen / ultrawide, clean audio) there. The clean-audio hiss
+  reduction needs an extra pack built from your disc: see README.md, Mods.
+
+Saves
+  Memory cards are standard 128 KB .mcd files (emulators can read them) in
+  %APPDATA%\shrek-treasure-hunt-recomp. Use the shortcut: it tells the game to
+  keep them there. Save from the in-game pause menu (SAVE GAME); load from
+  the main menu (LOAD GAME).
+
+Updating
+  Unzip a newer kit into a new folder and run "Build Shrek Treasure Hunt.bat" again.
+  Memory cards stay in %APPDATA%. To keep your settings too, first copy the
+  old kit's ShrekTreasureHunt folder into the new kit folder; the build keeps your
+  settings and replaces only the game files.
+
+More: README.md, or https://github.com/Blake20039/ShrekTreasureHuntRecomp
