@@ -1,6 +1,6 @@
 [submodule "psxrecomp"]
 	path = psxrecomp
-	url = https://github.com/unbalanced69/psxrecomp.git
+	url = https://github.com/Blake20039/psxrecomp.git
 	branch = feature/shrek-treasure-hunt-support
 [submodule "recomp-ui"]
 	path = recomp-ui
