@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ShrekTreasureHunt
+Exec=ShrekTreasureHunt
+Icon=sth
+Categories=Game;
+Terminal=false

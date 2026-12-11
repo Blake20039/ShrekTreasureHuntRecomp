@@ -1,0 +1,29 @@
+{
+  "schema": "psxrecomp AOT methods v1",
+  "game_id": "SLUS-01463",
+  "disc_hashes": {
+    "sha1": "9f5bd4f7353bdbbe645b76e104f7a1a8daaf1898"
+  },
+  "static_output": "generated/overlays_static.c",
+  "cross_image_call_roots": true,
+  "images": [
+    {
+      "method": "psx_exe",
+      "files": [
+        "ARMOUR.EXE",
+        "BRIDGE.EXE",
+        "CANDY.EXE",
+        "CHAINS.EXE",
+        "FISHING.EXE",
+        "GBREAD.EXE",
+        "MICE.EXE",
+        "PUMPKIN.EXE",
+        "RAT.EXE",
+        "STUB.EXE",
+        "SWAMP.EXE",
+        "TUG.EXE"
+      ]
+    }
+  ],
+  "expected_records": 12
+}
