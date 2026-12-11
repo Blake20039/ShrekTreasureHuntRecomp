@@ -46,7 +46,431 @@ overlay_region_floor = "0x10000"
 
 [video]
 renderer = "opengl"
-aspect_ratio = "4:3"
+aspect_ratio = "4:3"   # widescreen is opt-in through the Mods page (shrek.enhancement.widescreen)
+
+# Used only when the widescreen mod (shrek.enhancement.widescreen) selects a
+# wider view; inert at 4:3. The swamp and the minigames are 3D scenes projected
+# through the GTE: a frame that projects vertices is gameplay (rendered
+# native-wide); a frame that projects none (logos, STR movies, the 2D menus
+# and loading screens) stays 4:3.
+[widescreen]
+gte_game_mode = true
+
+# Ultrawide: screen-X culls of the shared Shrek engine, found by instruction
+# signature in every EXE (each image loads at 0x80010000, so addresses differ
+# per EXE; `expected` keeps each site to its own image). All are identity at
+# 4:3. Kinds: tile outcode X < -255 / X < 256 (forced "inside"), CPU-projected
+# object outcode X < -256 / X < 257, and the per-triangle |SX| <= 256 guard.
+[[widescreen.cull.keep]]
+address  = "0x80014740"
+expected = "0x2962ff00"   # obj X<-256 (CHAINS)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014754"
+expected = "0x29620101"   # obj X<257 (CHAINS)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014764"
+expected = "0x2962ff00"   # obj X<-256 (CANDY)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014778"
+expected = "0x29620101"   # obj X<257 (CANDY)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800147c0"
+expected = "0x2962ff00"   # obj X<-256 (SLUS_014)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800147d4"
+expected = "0x29620101"   # obj X<257 (SLUS_014)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800148e4"
+expected = "0x2962ff00"   # obj X<-256 (GBREAD)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800148f8"
+expected = "0x29620101"   # obj X<257 (GBREAD)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014ba8"
+expected = "0x2962ff00"   # obj X<-256 (PUMPKIN)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014bbc"
+expected = "0x29620101"   # obj X<257 (PUMPKIN)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014c10"
+expected = "0x2962ff00"   # obj X<-256 (TUG)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014c24"
+expected = "0x29620101"   # obj X<257 (TUG)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014d14"
+expected = "0x2962ff00"   # obj X<-256 (RAT)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014d28"
+expected = "0x29620101"   # obj X<257 (RAT)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014e70"
+expected = "0x2962ff00"   # obj X<-256 (ARMOUR)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014e84"
+expected = "0x29620101"   # obj X<257 (ARMOUR)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014f30"
+expected = "0x2962ff00"   # obj X<-256 (MICE)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80014f44"
+expected = "0x29620101"   # obj X<257 (MICE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800150f8"
+expected = "0x2962ff00"   # obj X<-256 (SWAMP)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001510c"
+expected = "0x29620101"   # obj X<257 (SWAMP)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80015278"
+expected = "0x2962ff00"   # obj X<-256 (FISHING)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001528c"
+expected = "0x29620101"   # obj X<257 (FISHING)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001569c"
+expected = "0x2962ff00"   # obj X<-256 (BRIDGE)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800156b0"
+expected = "0x29620101"   # obj X<257 (BRIDGE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018520"
+expected = "0x2862ff01"   # tile X<-255 (CHAINS)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018534"
+expected = "0x28620100"   # tile X<256 (CHAINS)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001853c"
+expected = "0x2862ff01"   # tile X<-255 (CANDY)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018550"
+expected = "0x28620100"   # tile X<256 (CANDY)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018598"
+expected = "0x2862ff01"   # tile X<-255 (SLUS_014)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800185ac"
+expected = "0x28620100"   # tile X<256 (SLUS_014)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800186bc"
+expected = "0x2862ff01"   # tile X<-255 (GBREAD)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800186d0"
+expected = "0x28620100"   # tile X<256 (GBREAD)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018980"
+expected = "0x2862ff01"   # tile X<-255 (PUMPKIN)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018994"
+expected = "0x28620100"   # tile X<256 (PUMPKIN)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800189e8"
+expected = "0x2862ff01"   # tile X<-255 (TUG)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x800189fc"
+expected = "0x28620100"   # tile X<256 (TUG)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018aec"
+expected = "0x2862ff01"   # tile X<-255 (RAT)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018b00"
+expected = "0x28620100"   # tile X<256 (RAT)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018c48"
+expected = "0x2862ff01"   # tile X<-255 (ARMOUR)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018c5c"
+expected = "0x28620100"   # tile X<256 (ARMOUR)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018d08"
+expected = "0x2862ff01"   # tile X<-255 (MICE)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018d1c"
+expected = "0x28620100"   # tile X<256 (MICE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018f54"
+expected = "0x2862ff01"   # tile X<-255 (SWAMP)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80018f68"
+expected = "0x28620100"   # tile X<256 (SWAMP)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019050"
+expected = "0x2862ff01"   # tile X<-255 (FISHING)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019064"
+expected = "0x28620100"   # tile X<256 (FISHING)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019474"
+expected = "0x2862ff01"   # tile X<-255 (BRIDGE)
+result   = 0
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019488"
+expected = "0x28620100"   # tile X<256 (BRIDGE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019b98"
+expected = "0x2c420201"   # tri |X|<=256 (CHAINS)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019bb4"
+expected = "0x2c420201"   # tri |X|<=256 (CANDY,CHAINS)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019bd0"
+expected = "0x2c420201"   # tri |X|<=256 (CANDY,CHAINS)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019bec"
+expected = "0x2c420201"   # tri |X|<=256 (CANDY)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019c10"
+expected = "0x2c420201"   # tri |X|<=256 (SLUS_014)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019c2c"
+expected = "0x2c420201"   # tri |X|<=256 (SLUS_014)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019c48"
+expected = "0x2c420201"   # tri |X|<=256 (SLUS_014)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019d34"
+expected = "0x2c420201"   # tri |X|<=256 (GBREAD)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019d50"
+expected = "0x2c420201"   # tri |X|<=256 (GBREAD)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019d6c"
+expected = "0x2c420201"   # tri |X|<=256 (GBREAD)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x80019ff8"
+expected = "0x2c420201"   # tri |X|<=256 (PUMPKIN)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a014"
+expected = "0x2c420201"   # tri |X|<=256 (PUMPKIN)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a030"
+expected = "0x2c420201"   # tri |X|<=256 (PUMPKIN)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a060"
+expected = "0x2c420201"   # tri |X|<=256 (TUG)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a07c"
+expected = "0x2c420201"   # tri |X|<=256 (TUG)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a098"
+expected = "0x2c420201"   # tri |X|<=256 (TUG)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a164"
+expected = "0x2c420201"   # tri |X|<=256 (RAT)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a180"
+expected = "0x2c420201"   # tri |X|<=256 (RAT)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a19c"
+expected = "0x2c420201"   # tri |X|<=256 (RAT)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a314"
+expected = "0x2c420201"   # tri |X|<=256 (ARMOUR)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a330"
+expected = "0x2c420201"   # tri |X|<=256 (ARMOUR)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a34c"
+expected = "0x2c420201"   # tri |X|<=256 (ARMOUR)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a380"
+expected = "0x2c420201"   # tri |X|<=256 (MICE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a39c"
+expected = "0x2c420201"   # tri |X|<=256 (MICE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a3b8"
+expected = "0x2c420201"   # tri |X|<=256 (MICE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a6b0"
+expected = "0x2c420201"   # tri |X|<=256 (SWAMP)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a6c8"
+expected = "0x2c420201"   # tri |X|<=256 (FISHING)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a6cc"
+expected = "0x2c420201"   # tri |X|<=256 (SWAMP)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a6e4"
+expected = "0x2c420201"   # tri |X|<=256 (FISHING)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a6e8"
+expected = "0x2c420201"   # tri |X|<=256 (SWAMP)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001a700"
+expected = "0x2c420201"   # tri |X|<=256 (FISHING)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001aaec"
+expected = "0x2c420201"   # tri |X|<=256 (BRIDGE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001ab08"
+expected = "0x2c420201"   # tri |X|<=256 (BRIDGE)
+result   = 1
+overlay  = true
+[[widescreen.cull.keep]]
+address  = "0x8001ab24"
+expected = "0x2c420201"   # tri |X|<=256 (BRIDGE)
+result   = 1
+overlay  = true
 
 [controller]
 default_mode = "digital"

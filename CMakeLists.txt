@@ -56,6 +56,9 @@ psxrecomp_add_game_runtime(psx-runtime
     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
     # The minigame EXEs and STUB.EXE, compiled ahead of time from the disc (aot/overlays.json).
     GAME_OVERLAY_STATIC_C "${CMAKE_CURRENT_SOURCE_DIR}/generated/overlays_static.c"
+    # Mods (mods/preloaded/packages): shrek.enhancement.widescreen, shrek.enhancement.audio.
+    EXTRAS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/shrek_widescreen.c"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/src/shrek_audio.c"
 )
 
 # Stage runtime configs next to the exe for direct build/ launches. Only copy

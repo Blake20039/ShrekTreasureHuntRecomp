@@ -24,6 +24,8 @@ copy of the game.
 | Memory card saves | save from the pause menu and load from the main menu both work |
 | Long unattended soak | 100,000 frames (~28 min of play) in the first area: no crash, hang or unknown code; sound throughout |
 | Fullscreen | Alt+Enter / Ctrl+F (see Controls) |
+| Widescreen / ultrawide (mod) | swamp and the 3D-camera minigames fill 16:9, 21:9 and 32:9; scenes drawn over a 2D painted backdrop (e.g. `CANDY`, `TUG`), movies and menus stay 4:3 |
+| Clean Audio (mod) | XA music and movie audio: optional cleaned pack, smooth resampling, limiter |
 | Platforms | Windows 10/11 x64 only so far |
 
 The disc holds the front end (`SLUS_014.63`) plus one executable per
@@ -140,6 +142,41 @@ Volume (including mute), internal resolution, filtering, fullscreen and
 similar settings live in the launcher and persist in `settings.toml` beside
 the executable. The run report `psx_last_run_report.json` (written beside the
 executable on exit) records frame counts, interpreter use and CD reads.
+
+## Mods
+
+Both mods are off by default; turn them on in the launcher's **Mods** page.
+
+**Widescreen** (`shrek.enhancement.widescreen`): 16:9, 21:9 (default),
+32:9 or Fit to Window. The game's own screen-edge culling (map tiles,
+objects and per-triangle guard bands, at the same code in every
+minigame executable) is widened through guarded
+`[[widescreen.cull.keep]]` sites in `game.toml`, so geometry reaches the
+new edges. At 4:3 every site runs the original code. Scenes that draw
+over a 2D painted backdrop stay 4:3, because the painting has nothing
+beyond its edges.
+
+**Clean Audio** (`shrek.enhancement.audio`):
+
+- *Smooth resampling* replaces the PS1's 37.8 kHz to 44.1 kHz zigzag
+  filter with a windowed-sinc one.
+- *Limiter* softly catches peaks instead of hard clipping.
+- *Clean XA* plays a denoised copy of the music and movie audio, if you
+  have built the pack. The PS1's 4-bit ADPCM hiss is reduced by about
+  20-30 dB below the music, and levels are unchanged.
+- *Crisp SFX* is an optional extra.
+
+The pack is made from your own disc (it is never distributed). It needs
+Python with `numpy` and `numba`:
+
+```powershell
+python tools\audio\clean_xa.py "D:\Games\Shrek Treasure Hunt (USA).bin" build-release\shrek-audio
+```
+
+That writes `xa_clean.idx` / `xa_clean.pcm` (about 255 MB) into the
+`shrek-audio` folder beside the executable, where the mod finds it (or
+point the mod's *pack* setting at another folder). `--sample 0,5`
+writes before/after WAVs for a couple of streams.
 
 ## Linux and Steam Deck
 

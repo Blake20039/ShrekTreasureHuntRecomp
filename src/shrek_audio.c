@@ -1,0 +1,222 @@
+/* Clean Audio mod for Shrek Treasure Hunt (package shrek.enhancement.audio,
+ * plugin shrek.audio). Host audio only: nothing here touches guest RAM,
+ * registers or the SPU's guest-visible state, so saves and replays are
+ * unaffected.
+ *
+ * The game streams its music (MUSIC1.XA / MUSIC2.XA) and the movie, win and
+ * lose sound (.STR) as XA-ADPCM, 4-bit 37.8 kHz stereo. The stock runtime
+ * decodes each sector and converts it to 44.1 kHz with the PlayStation's own
+ * zigzag interpolation filter, as the console does (spurious tones only
+ * 25-56 dB down, a gritty edge in the treble). Switches:
+ *
+ *   clean_xa  play the matching sector of the cleaned pack built from the
+ *             player's disc (tools/audio/clean_xa.py: capped spectral hiss
+ *             reduction), found by LBA, instead of the decoded ADPCM.
+ *   smooth    band-limited 37.8 -> 44.1 kHz conversion (7/6 polyphase,
+ *             Kaiser-windowed sinc, 17.5 kHz cut-off, spurious tones 80-100
+ *             dB down), continuous across sectors. The cleaned pack always
+ *             goes through it; this switch adds the untouched ADPCM sectors.
+ *   crisp_sfx cubic instead of Gaussian voice interpolation (brighter sound
+ *             effects, but also more aliasing; off by default).
+ *   limiter   unsaturated mix + look-ahead peak limiter (framework).
+ *
+ * The polyphase filter runs SH_T input samples (0.42 ms) behind the stream:
+ * each sector's output ends with the previous sector's tail. Output length
+ * stays exactly in * 7 / 6 frames per sector (2352 stereo, 4704 mono), so
+ * the stream never drifts. */
+#include "mod_plugins.h"
+
+#include <SDL3/SDL.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define SH_AUDIO_PKG "shrek.enhancement.audio"
+#define SH_PACK_FRAMES 2016        /* stereo frames per 37.8 kHz sector in the pack */
+#define SH_MAX_IN 4032             /* mono sector */
+#define SH_T 16                    /* filter half-length, input samples */
+#define SH_TAPS (2 * SH_T)
+#define SH_PI 3.14159265358979323846
+
+static int s_clean, s_smooth, s_limiter, s_crisp;
+static float s_kernel[7][SH_TAPS];          /* [phase][tap] */
+static float s_hist[2][SH_TAPS + SH_MAX_IN];
+static int s_hist_len;                      /* input frames per sector of the open stream */
+static uint32_t *s_idx;                     /* sorted LBAs in the pack */
+static uint32_t s_idx_n;
+static SDL_IOStream *s_pcm;                 /* UTF-8 paths on every OS */
+static char s_pack_dir[1024];
+static uint64_t s_sectors, s_from_pack, s_declined;
+
+static void sh_kernel_init(void) {
+    const double fc = 17500.0 / 37800.0;     /* cut-off, cycles per input sample */
+    const double beta = 8.0, i0b = 2815.716628466254; /* I0(8) */
+    for (int ph = 0; ph < 7; ++ph) {
+        double sum = 0.0;
+        for (int j = 0; j < SH_TAPS; ++j) {
+            /* tap j reads input (i - SH_T + 1 + j); the output sits at i + ph/7,
+             * ph = (k * 6) % 7 for output frame k */
+            const double d = (double)(j - SH_T + 1) - (double)ph / 7.0;
+            const double x = 2.0 * fc * d;
+            const double sinc = fabs(x) < 1e-12 ? 1.0 : sin(SH_PI * x) / (SH_PI * x);
+            const double r = d / (double)SH_T;
+            double w = 0.0;
+            if (fabs(r) < 1.0) {
+                const double a = beta * sqrt(1.0 - r * r) / 2.0;   /* I0 by series */
+                double term = 1.0, i0 = 1.0;
+                for (int k = 1; k < 30; ++k) { term *= (a / k) * (a / k); i0 += term; }
+                w = i0 / i0b;
+            }
+            s_kernel[ph][j] = (float)(2.0 * fc * sinc * w);
+            sum += s_kernel[ph][j];
+        }
+        for (int j = 0; j < SH_TAPS; ++j) s_kernel[ph][j] = (float)(s_kernel[ph][j] / sum);
+    }
+}
+
+static void sh_pack_close(void) {
+    if (s_pcm) SDL_CloseIO(s_pcm);
+    s_pcm = NULL;
+    free(s_idx);
+    s_idx = NULL;
+    s_idx_n = 0;
+}
+
+static int sh_pack_open(const char *dir) {
+    char p[1100];
+    snprintf(p, sizeof p, "%s/xa_clean.idx", dir);
+    SDL_IOStream *f = SDL_IOFromFile(p, "rb");
+    if (!f) return 0;
+    uint8_t hdr[12];
+    uint32_t n = 0;
+    if (SDL_ReadIO(f, hdr, 12) == 12 && memcmp(hdr, "SHXA", 4) == 0 &&
+        (hdr[4] | hdr[5] << 8 | hdr[6] << 16 | (uint32_t)hdr[7] << 24) == 1u)
+        n = hdr[8] | hdr[9] << 8 | hdr[10] << 16 | (uint32_t)hdr[11] << 24;
+    if (n == 0 || n > 4000000u) { SDL_CloseIO(f); return 0; }
+    s_idx = (uint32_t *)malloc(n * sizeof *s_idx);
+    if (!s_idx || SDL_ReadIO(f, s_idx, n * sizeof *s_idx) != n * sizeof *s_idx) {
+        SDL_CloseIO(f); sh_pack_close(); return 0;
+    }
+    SDL_CloseIO(f);   /* little-endian host (Windows/Linux x64) */
+    snprintf(p, sizeof p, "%s/xa_clean.pcm", dir);
+    s_pcm = SDL_IOFromFile(p, "rb");
+    if (!s_pcm) { sh_pack_close(); return 0; }
+    if (SDL_GetIOSize(s_pcm) < (Sint64)((uint64_t)n * SH_PACK_FRAMES * 4u)) { sh_pack_close(); return 0; }
+    s_idx_n = n;
+    snprintf(s_pack_dir, sizeof s_pack_dir, "%s", dir);
+    return 1;
+}
+
+/* Cleaned 37.8 kHz stereo frames for one sector, or 0 when the pack lacks it. */
+static int sh_pack_sector(uint32_t lba, int16_t *out) {
+    if (!s_pcm || !s_idx_n) return 0;
+    uint32_t lo = 0, hi = s_idx_n;
+    while (lo < hi) {
+        const uint32_t mid = (lo + hi) / 2;
+        if (s_idx[mid] < lba) lo = mid + 1; else hi = mid;
+    }
+    if (lo >= s_idx_n || s_idx[lo] != lba) return 0;
+    if (SDL_SeekIO(s_pcm, (Sint64)((uint64_t)lo * SH_PACK_FRAMES * 4u), SDL_IO_SEEK_SET) < 0) return 0;
+    return SDL_ReadIO(s_pcm, out, SH_PACK_FRAMES * 4u) == SH_PACK_FRAMES * 4u;
+}
+
+static inline int16_t sh_clamp(float v) {
+    if (v > 32767.0f) return 32767;
+    if (v < -32768.0f) return -32768;
+    return (int16_t)lrintf(v);
+}
+
+static int sh_xa_hook(uint32_t lba, uint8_t file, uint8_t channel, uint8_t coding,
+                      int fresh, const int16_t *native, int native_frames,
+                      int16_t *out, int max_frames) {
+    (void)file; (void)channel;
+    /* 4-bit 37.8 kHz only (all this game streams). */
+    const int stereo = coding & 1;
+    const int in_frames = stereo ? SH_PACK_FRAMES : SH_MAX_IN;
+    const int out_frames = in_frames * 7 / 6;
+    if (((coding >> 2) & 3) != 0 || ((coding >> 4) & 3) != 0 ||
+        native_frames != in_frames || max_frames < out_frames) {
+        s_declined++;
+        return -1;
+    }
+    int16_t clean[SH_PACK_FRAMES * 2];
+    const int have_clean = stereo && s_clean && sh_pack_sector(lba, clean);
+    if (!have_clean && !s_smooth) { s_declined++; return -1; }
+    if (fresh || in_frames != s_hist_len) {
+        memset(s_hist, 0, sizeof s_hist);
+        s_hist_len = in_frames;
+    }
+    s_sectors++;
+    if (have_clean) s_from_pack++;
+
+    const int16_t *src = have_clean ? clean : native;
+    for (int ch = 0; ch < 2; ++ch) {
+        float *h = s_hist[ch];
+        memmove(h, h + in_frames, SH_TAPS * sizeof *h);        /* keep the tail */
+        float *cur = h + SH_TAPS;
+        for (int i = 0; i < in_frames; ++i) cur[i] = (float)src[i * 2 + ch];
+        /* Output k sits at input SH_T + k*6/7 of h (SH_T behind the stream). */
+        for (int k = 0; k < out_frames; ++k) {
+            const int ph = (k * 6) % 7;
+            const float *x = h + (k * 6) / 7 + 1;
+            const float *c = s_kernel[ph];
+            float acc = 0.0f;
+            for (int j = 0; j < SH_TAPS; ++j) acc += x[j] * c[j];
+            out[k * 2 + ch] = sh_clamp(acc);
+        }
+    }
+    return out_frames;
+}
+
+static int sh_opt(const char *id, int dflt) {
+    char v[16];
+    if (!psx_mod_option_value(SH_AUDIO_PKG, "audio", id, v, sizeof v)) return dflt;
+    return strcmp(v, "true") == 0;
+}
+
+static void sh_audio_activate(void) {
+    char dir[1024];
+    sh_pack_close();
+    s_clean = sh_opt("clean_xa", 1);
+    s_smooth = sh_opt("smooth", 1);
+    s_limiter = sh_opt("limiter", 1);
+    s_crisp = sh_opt("crisp_sfx", 0);
+    s_sectors = s_from_pack = s_declined = 0;
+    memset(s_hist, 0, sizeof s_hist);
+    s_hist_len = 0;
+    s_pack_dir[0] = 0;
+    if (s_clean) {
+        /* A folder picked on the Mods page wins; else <game folder>/shrek-audio
+         * (a rebuild re-stages the package folder, so the pack does not live
+         * there). */
+        if (!(psx_mod_current_resource_path("pack", dir, sizeof dir) && sh_pack_open(dir))) {
+            const char *base = SDL_GetBasePath();
+            if (base) {
+                snprintf(dir, sizeof dir, "%sshrek-audio", base);
+                (void)sh_pack_open(dir);
+            }
+        }
+    }
+    psx_mod_set_audio_output_enhance(s_limiter, s_crisp);
+    psx_mod_set_xa_pcm_hook((s_clean && s_pcm) || s_smooth ? sh_xa_hook : NULL);
+}
+
+/* Debug server: {"cmd":"mod_cmd","name":"shrek_audio"} -> plugin state. */
+static int sh_audio_cmd(const char *args, char *reply, int cap) {
+    (void)args;
+    snprintf(reply, (size_t)cap,
+             "{\"clean_xa\":%d,\"smooth\":%d,\"limiter\":%d,\"crisp_sfx\":%d,\"pack_sectors\":%u,"
+             "\"sectors\":%llu,\"from_pack\":%llu,\"declined\":%llu,\"pack_dir\":\"%s\"}",
+             s_clean, s_smooth, s_limiter, s_crisp, s_idx_n,
+             (unsigned long long)s_sectors, (unsigned long long)s_from_pack,
+             (unsigned long long)s_declined, s_pack_dir);
+    return 1;
+}
+
+PSX_MOD_CONSTRUCTOR(sh_audio_register) {
+    sh_kernel_init();
+    (void)psx_mod_register_activation_plugin("shrek.audio", sh_audio_activate);
+    (void)psx_mod_register_command("shrek_audio", sh_audio_cmd);
+}
