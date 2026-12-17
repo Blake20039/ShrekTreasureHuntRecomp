@@ -7,10 +7,11 @@
     {
       "id": "game",
       "role": "game",
-      "label": "Your Shrek Treasure Hunt (USA) disc image as .cue + .bin, serial SLUS-01463",
-      "help": "Pick the .cue file. Its .bin must be in the same folder.",
-      "formats": [{ "type": "file", "extensions": ["cue"] }],
-      "check": { "ids": ["SLUS-01463"] }
+      "label": "Your Shrek Treasure Hunt (USA) disc image as .cue + .bin, or .chd, serial SLUS-01463",
+      "help": "With a .cue, its .bin must be in the same folder. Keep the file: the game reads it while you play.",
+      "formats": [{ "type": "file", "extensions": ["cue", "chd"] }],
+      "check": { "ids": ["SLUS-01463"] },
+      "dumps": [{ "name": "USA", "size": 262344432, "crc32": "e57032d3" }]
     }
   ],
   "prepare": {
@@ -21,9 +22,105 @@
   },
   "start": {
     "program": ["ShrekTreasureHunt/ShrekTreasureHunt.exe"],
-    "args": ["--disc", "{input:game}", "--memcard-dir", "{data}/saves"],
-    "env": { "RETCOMM_TOOLCHAIN_SKIP_UPDATE": "1" }
+    "args": ["--disc", "{input:game}", "--memcard-dir", "{data}/saves", "--no-launcher"],
+    "env": {
+      "RETCOMM_TOOLCHAIN_SKIP_UPDATE": "1",
+      "PSXRECOMP_KEYBOARD_PROFILES_DIR": "{data}/keyboard-profiles"
+    }
   },
-  "saves": ["{data}/saves"],
-  "system": { "windows": { "version": "10" } }
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [{ "path": "{install}/ShrekTreasureHunt/settings.toml" }],
+      "ensure": { "settings_format": "2", "video/renderer": "\"opengl\"" }
+    }
+  ],
+  "settings": [
+    {
+      "id": "options_window",
+      "label": "Options Window",
+      "help": "The game's own window, with the Widescreen and Clean Audio mods and the controls. F10 opens it while you play.",
+      "in": "args",
+      "choices": [
+        { "label": "Skip", "args": [] },
+        { "label": "Show before the game", "args": ["--launcher"] }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Window Mode",
+      "group": "Display",
+      "help": "Alt+Enter switches while you play. Big Picture mode always starts full screen.",
+      "choices": [
+        { "label": "Windowed", "set": { "video/fullscreen": "0" } },
+        { "label": "Borderless", "set": { "video/fullscreen": "1" } },
+        { "label": "Exclusive full screen", "set": { "video/fullscreen": "2" } }
+      ],
+      "defaults": { "video/fullscreen": "0" }
+    },
+    {
+      "id": "resolution",
+      "label": "Internal Resolution",
+      "group": "Display",
+      "help": "What the 3D is drawn at. 1x is the PlayStation's own.",
+      "choices": [
+        { "label": "1x (original)", "set": { "video/internal_resolution": "\"1x\"" } },
+        { "label": "2x", "set": { "video/internal_resolution": "\"2x\"" } },
+        { "label": "4x", "set": { "video/internal_resolution": "\"4x\"" } },
+        { "label": "8x", "set": { "video/internal_resolution": "\"8x\"" } },
+        { "label": "Match my display", "set": { "video/internal_resolution": "\"display\"" } }
+      ],
+      "defaults": { "video/internal_resolution": "\"4x\"" }
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "video/vsync": "\"off\"" } },
+        { "label": "On", "set": { "video/vsync": "\"on\"" } },
+        { "label": "Adaptive", "set": { "video/vsync": "\"adaptive\"" } },
+        { "label": "Variable refresh rate", "set": { "video/vsync": "\"vrr\"" } }
+      ],
+      "defaults": { "video/vsync": "\"on\"" }
+    },
+    {
+      "id": "renderer",
+      "label": "Renderer",
+      "group": "Display",
+      "advanced": true,
+      "help": "Software is slower and only for PCs where OpenGL doesn't work.",
+      "choices": [
+        { "label": "OpenGL", "set": { "video/renderer": "\"opengl\"" } },
+        { "label": "Software", "set": { "video/renderer": "\"software\"" } }
+      ],
+      "defaults": { "video/renderer": "\"opengl\"" }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Sound",
+      "slider": { "key": "audio/volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "audio/volume": "100" }
+    }
+  ],
+  "looks": { "graphics_key": "video/renderer" },
+  "saves": [
+    "{data}/saves",
+    "{data}/keyboard-profiles",
+    "{install}/ShrekTreasureHunt/settings.toml",
+    "{install}/ShrekTreasureHunt/input.ini",
+    "{install}/ShrekTreasureHunt/keybinds.ini",
+    "{install}/ShrekTreasureHunt/mods/state.toml"
+  ],
+  "folders": {
+    "saves": [{ "path": "{data}/saves" }],
+    "mods": [{ "path": "{install}/ShrekTreasureHunt/mods" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "saves", "label": "Open Saves Folder", "help": "Memory cards (.mcd), which emulators can read too.", "open": "saves" }
+  ],
+  "system": { "windows": { "version": "10", "graphics": { "opengl": "3.3" } } }
 }
