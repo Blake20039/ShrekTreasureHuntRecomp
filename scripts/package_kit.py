@@ -13,6 +13,7 @@ recompiled and built on their PC by "Build Shrek Treasure Hunt.bat"
 Fails if a submodule is not checked out, or if any file looks like game data.
 """
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -40,6 +41,14 @@ MAX_FILE = 16 * 1024 * 1024
 # CMake..."). A fixed date in the past avoids that and makes the zip
 # reproducible.
 ENTRY_TIME = (2000, 1, 1, 0, 0, 0)
+# Files the build on the player's PC never reads. Everything else goes into
+# "build-id" in kit-version.txt: scripts/install.ps1 builds again only when it
+# changes, so a release that only touches these does not cost players a rebuild.
+# (The version shown in the game is then the one it was last built with.)
+NOT_BUILT = re.compile(
+    r"(\.md|(^|/)\.gitignore)$|(^|/)\.github/|^(packaging/|scripts/hooks/)"
+    r"|^(VERSION|recomplauncher\.json|ShrekTreasureHunt\.ps1"
+    r"|scripts/(package_kit\.py|playthrough\.ps1|install-hooks\.ps1))$", re.I)
 
 
 def add(z, arcname, data, mode=0o644):
@@ -101,12 +110,16 @@ def main():
     out = os.path.join(a.out, name + ".zip")
     tmp = out + ".part"
     n = 0
+    build_id = hashlib.sha256()
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in files:
             p = os.path.join(ROOT, f)
             if os.path.islink(p) or not os.path.isfile(p):
                 continue  # submodule gitlinks and deleted-but-tracked paths
-            add(z, f"{name}/{f}", open(p, "rb").read(), os.stat(p).st_mode)
+            data = open(p, "rb").read()
+            add(z, f"{name}/{f}", data, os.stat(p).st_mode)
+            if not NOT_BUILT.search(f):
+                build_id.update(f"{f}\0{hashlib.sha256(data).hexdigest()}\n".encode())
             n += 1
         for src, dst in KIT_FILES.items():
             data = open(os.path.join(ROOT, "packaging", "kit", src), "rb").read()
@@ -116,6 +129,7 @@ def main():
             add(z, f"{name}/{dst}", data)
         add(z, f"{name}/kit-version.txt",
                    f"Shrek Treasure Hunt Recompiled {version}\r\n" +
+                   f"build-id {build_id.hexdigest()}\r\n" +
                    "".join(f"{k} {v}\r\n" for k, v in rev.items()))
     os.replace(tmp, out)
     print(f"{out}  ({n} files, {os.path.getsize(out) / 1048576:.1f} MB)")

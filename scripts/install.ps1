@@ -4,7 +4,7 @@
 # (once), asks for YOUR Shrek Treasure Hunt disc image, then runs scripts\setup.ps1,
 # which recompiles the game from that disc and builds it on this PC.
 #
-#   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 [-Cue "C:\path\Shrek Treasure Hunt (USA).cue"]
+#   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 [-Cue "C:\path\Shrek Treasure Hunt (USA).cue"]   (or a .chd)
 #     -NoPause   do not wait for Enter at the end (unattended runs)
 #     -Prepare   RecompLauncher's setup step (recomplauncher.json): no window,
 #                no questions, "progress <0-1> <text>" lines, no shortcuts.
@@ -49,7 +49,7 @@ function Fail([string]$m, [int]$code = 1) {
 Write-Host ""
 Write-Host "Shrek Treasure Hunt Recompiled - build from your own disc" -ForegroundColor Yellow
 Write-Host "This kit contains no game code or data. It needs your own Shrek Treasure Hunt (USA)"
-Write-Host "disc image (.cue + .bin) and builds the game on this PC (a few minutes)."
+Write-Host "disc image (.cue + .bin, or .chd) and builds the game on this PC (a few minutes)."
 Write-Host ""
 
 # --- file dates -----------------------------------------------------------
@@ -70,8 +70,8 @@ if (-not $Cue) {
     $remembered = Join-Path $Root "disc.cfg"
     Add-Type -AssemblyName System.Windows.Forms
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
-    $dlg.Title = "Choose your Shrek Treasure Hunt (USA) disc image (.cue)"
-    $dlg.Filter = "CUE sheet (*.cue)|*.cue"
+    $dlg.Title = "Choose your Shrek Treasure Hunt (USA) disc image (.cue or .chd)"
+    $dlg.Filter = "Disc image (*.cue;*.chd)|*.cue;*.chd"
     if (Test-Path $remembered) {
         $prev = (Get-Content $remembered -TotalCount 1).Trim()
         if ($prev -and (Test-Path -LiteralPath $prev)) { $dlg.InitialDirectory = Split-Path -Parent $prev; $dlg.FileName = Split-Path -Leaf $prev }
@@ -80,17 +80,26 @@ if (-not $Cue) {
     $Cue = $dlg.FileName
 }
 if (-not (Test-Path -LiteralPath $Cue -PathType Leaf)) {
-    if ($Prepare) { [Console]::Out.WriteLine("wrong-input game That file is not there any more. Choose your .cue again.") }
+    if ($Prepare) { [Console]::Out.WriteLine("wrong-input game That file is not there any more. Choose your .cue or .chd again.") }
     Fail "disc image not found: $Cue" 3
 }
 $Cue = (Resolve-Path -LiteralPath $Cue).Path
 Write-Host "  $Cue"
 
-# What this build is: the kit's own revisions (kit-version.txt) and the disc
-# image it was made from. Same stamp and the game is there = already built.
+# What this build is: the kit's "build-id" (kit-version.txt: a hash of the files
+# the build reads, so a release that changes only documentation does not build
+# again) and the disc image it was made from. Same stamp and the game is there =
+# already built.
 $kitVersion = Join-Path $Root "kit-version.txt"
+$buildId = $null
 $want = $null
-if (Test-Path $kitVersion) { $want = ((Get-Content -LiteralPath $kitVersion) -join "`n") + "`ndisc " + $Cue }
+if (Test-Path $kitVersion) {
+    $m = Select-String -LiteralPath $kitVersion -Pattern '^build-id (\S+)' | Select-Object -First 1
+    if ($m) {
+        $buildId = $m.Matches[0].Groups[1].Value
+        $want = "build-id $buildId`ndisc $Cue"
+    }
+}
 if ($want -and (Test-Path $Stamp) -and (Test-Path (Join-Path $Play "ShrekTreasureHunt.exe")) -and
     (((Get-Content -LiteralPath $Stamp) -join "`n") -eq $want)) {
     if ($Prepare) { [Console]::Out.WriteLine("progress 1 Already built") }
@@ -98,6 +107,22 @@ if ($want -and (Test-Path $Stamp) -and (Test-Path (Join-Path $Play "ShrekTreasur
     exit 0
 }
 if (Test-Path $Stamp) { Remove-Item -LiteralPath $Stamp -Force }
+
+# Build folders made by another release start over: every file in the kit zip
+# has the same old date, so Ninja cannot tell that an updated source changed.
+# The marker is written before the build, so a build that was cut short goes on
+# where it stopped. Kits only: a git checkout has no kit-version.txt.
+if ($buildId) {
+    $marker = Join-Path $Root "build-id.txt"
+    $had = if (Test-Path $marker) { (Get-Content -LiteralPath $marker -TotalCount 1) } else { "" }
+    if ($had -ne $buildId) {
+        foreach ($d in "build-recompiler", "build-release", "generated", ".cache\aot-static") {
+            $p = Join-Path $Root $d
+            if (Test-Path $p) { Write-Host "  removing the last release's $d"; Remove-Item -LiteralPath $p -Recurse -Force }
+        }
+        [IO.File]::WriteAllText($marker, $buildId)
+    }
+}
 
 # --- toolchain ------------------------------------------------------------
 Step "Build tools" 0.05
