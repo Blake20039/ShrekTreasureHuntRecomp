@@ -44,7 +44,7 @@ repository it holds no game code; it builds the game from your disc without
 Git or any manual setup.
 
 1. Unzip it to a short path, for example `C:\Games\ShrekTreasureHunt`.
-2. Run **Build Shrek Treasure Hunt.bat** and choose your `.cue` (see the disc
+2. Run **Build Shrek Treasure Hunt.bat** and choose your `.cue` or `.chd` (see the disc
    requirements below). The first run downloads the RetroPorting toolchain
    (about 200 MB, checked by SHA-256) into the kit's `toolchain\` folder, then
    runs `scripts\setup.ps1`.
@@ -63,13 +63,17 @@ Both launchers install the kit from this repository's releases; neither hosts
 game files.
 
 - [RecompLauncher](https://recomplauncher.com) reads `recomplauncher.json` at
-  the top of the kit. Its Easy Setup asks for your `.cue`, checks the serial
-  (SLUS-01463), then runs the build as a windowless setup step
+  the top of the kit. Its Easy Setup asks for your `.cue` or `.chd`, checks the
+  serial (SLUS-01463) and the Redump checksum, then runs the build as a windowless setup step
   (`Build Shrek Treasure Hunt.bat -Prepare`, which prints progress lines and skips the
   shortcuts). The first build downloads the toolchain and takes 15-30
-  minutes; after that, and after an update that changes nothing, it finishes
-  at once. Play starts `ShrekTreasureHunt\ShrekTreasureHunt.exe` with your disc and keeps memory
-  cards in the game's `recompdata\saves` folder. A new release builds again.
+  minutes; a later release builds again only if something in the build
+  changed. Play goes straight into the game (full screen in Big Picture mode)
+  and keeps memory cards in the game's `recompdata\saves` folder. Window mode,
+  resolution, V-Sync and volume are on the game's page. The mods and controls
+  are in the game's own options window: press F10 while playing, or set
+  *Options Window* to *Show before the game*. The launcher keeps the game up to
+  date; the game and its build step never update themselves.
 - [Quiver](https://quiverlauncher.com) downloads and unpacks the kit zip.
   Then run **Build Shrek Treasure Hunt.bat** in the folder it installed to, as above.
 
@@ -91,7 +95,8 @@ The rest of this file is for building from a git checkout.
 
 ## Requirements (Windows 10/11 x64)
 
-- Your own dump of *Shrek Treasure Hunt (USA)* as `.cue` + `.bin`.
+- Your own dump of *Shrek Treasure Hunt (USA)* as `.cue` + `.bin`, or as
+  `.chd` (needs about 300 MB more free disk while building).
   SHA-1 of the data track: `9f5bd4f7353bdbbe645b76e104f7a1a8daaf1898`.
 - Git for Windows: `winget install Git.Git`
 - The RetroPorting toolchain (clang, CMake, Ninja, Python, SDL3): download
@@ -181,7 +186,7 @@ Runtime command-line options (pass through `ShrekTreasureHunt.ps1`):
 | Option | Effect |
 | --- | --- |
 | `--no-launcher` | skip the launcher |
-| `--disc <cue>` | disc image |
+| `--disc <cue or chd>` | disc image |
 | `--memcard-dir <dir>` | memory card folder |
 | `--renderer software\|opengl\|vulkan` | renderer |
 | `--capture-out <dir> --capture-every N --exit-at-frame N` | unattended run in a hidden window: write frames as PNG and exit |
