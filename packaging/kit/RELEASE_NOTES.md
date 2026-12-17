@@ -6,6 +6,10 @@
 
 Git and other installs are not needed. Updating: see `START_HERE.txt` to keep your settings.
 
+**New in 0.1.2**
+
+- The build works in folders with accented or non-English letters (for example `C:\Users\José`).
+
 **New in 0.1.1**
 
 - `.chd` disc images work as well as `.cue` + `.bin`.
